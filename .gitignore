@@ -4,10 +4,6 @@
 Thumbs.db
 .DS_Store
 *.zip
-Blank Copies/
-Old Blank Copies/
-Old Originals/
-Originals/
 baselines/
 # Generated outputs — regenerable, never committed
 FBDI_Master_Catalog.xlsx
@@ -21,7 +17,6 @@ __pycache__/
 .pytest_cache/
 .worktrees/
 handoff_*.md
-graphify-out/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 .claude/skills/impeccable/
