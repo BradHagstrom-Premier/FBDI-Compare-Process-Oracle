@@ -97,6 +97,23 @@ pauses for user input (retry / skip / abort).
 
 ---
 
+## Stage 5/6 — Implausibly large ADDED/REMOVED counts
+
+**Symptom:** A quarter shows thousands of ADDED/REMOVED fields, or a tab
+whose ADDED and REMOVED sets don't overlap at all.
+
+**Likely causes, in order:** header detection picked the wrong row (often
+an example data row, see CLAUDE.md "Sample/example data rows"), or a
+baseline gap (a file missing from one side's `originals/`). It is rarely a
+real mega-release: most of 26B→26C's 1,582 ADDED / 2,217 REMOVED was
+spurious (PR #8, plus 2 missing 26C originals).
+
+**Fix:** Re-run the Stage 4.5 reconcile for both releases, then run
+`py -m fbdi diagnose` on the offending files and check the detected header
+row before believing the counts.
+
+---
+
 ## Stage 6 — Catalog Issues tab jumped
 
 **Symptom:** `verify_run.py` reports `catalog_issues.regression: true`
