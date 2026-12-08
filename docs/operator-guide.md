@@ -252,7 +252,7 @@ The pipeline has seven human-in-the-loop checkpoints where it stops and asks you
 
 ### HITL #10: Downloaded files vanished (antivirus quarantine)
 
-**Trigger.** The downloader finished a file, then found it gone from disk. That is almost always SentinelOne quarantining it. In 26D it removed `PayablesBankReturns.xlsm` and `SupplierAttachmentImportTemplate.xlsm` this way, and did so again on later downloads even after IT released the earlier copies.
+**Trigger.** The downloader finished a file, then found it gone from disk. That is almost always SentinelOne quarantining it. In 26D it removed `PayablesBankReturns.xlsm` and `SupplierAttachmentImportTemplate.xlsm` this way, and did so again on later downloads even after IT released the earlier copies. Between 2026-11-05 and 2026-12-08 it also removed `FixedAssetLeasesImportTemplate.xlsm` from the 26C and 26D `originals/` folders, long after they were written. A run with no download step won't see that, but the Stage 4.5 reconcile (HITL #9) will. Expect all three files to be quarantined on a fresh download until IT whitelists their hashes.
 
 **Options.**
 

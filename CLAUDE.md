@@ -86,21 +86,8 @@ py -m pytest tests/test_clear.py -v
 
 ## Current Frontier
 
-- **Landed earlier (merged):** Phase 2 report redesign (PR #2; design in `docs/superpowers/specs/2026-09-14-repo-cleanse-and-report-redesign-design.md` §6). The 26B → 26C run (2026-09-14). `verify_rerun.py` now checks compare counts against a plausibility band (floor 50 / ceiling 6000). `baseline_files.txt` (the per-release download inventory) is git-tracked. The Stage 4.5 baseline-inventory reconciliation gate came in PR #10; see Known Hazards.
-- **26C → 26D — done (2026-11-05).**
-  - **Results.** 1,139 compare changes across 32 files. 1,659 Drift rows across 36 files, 282 of them from the new `EquipmentRevenueLeaseContractImportTemplate`. Release change report: `FBDI_Change_Report_26C_26D.html`. PR #12 blanks were verified on 26D.
-  - **Quarantined files.** IT released the two SentinelOne-quarantined 26D files. `baselines/26D/originals/` holds Oracle's real copies and `SUBSTITUTIONS.md` is resolved.
-  - **Catalog rebuild.** 26B–26D were rebuilt after the gutter fix. That also removed 3 false PayablesBankReturns `REMOVED` Drift rows: the 26D catalog had been built while that file was quarantined.
-- **26D follow-ups — done (PR #14, branch `chore/26d-followups`).**
-  - static `toc.htm` discovery replaces Selenium;
-  - the vanished-file check;
-  - catalog row-label gutter fix (28 phantom tabs per release, plus EgpCatalog metadata below the header);
-  - `quiet_openpyxl`;
-  - `tools/verify_blanks.py` + Stage 4.6;
-  - `*.bak.xlsx` is gitignored and deleted after Stage 8.
-- **26D recheck (2026-12-08).**
-  - **RapidImpl.** A copy pulled from a live 26D Fusion environment is byte-identical to the one in every baseline (26A–26D; file last modified 2021-12-24). The 11/05 outputs stand, and copying it forward from the prior baseline is safe.
-  - **`FixedAssetLeasesImportTemplate.xlsm`.** It is missing from `baselines/26C/originals/` and `baselines/26D/originals/`, and both reconcile gates hard-fail. The 26A/26B originals and all four blanks survive.
+- **Last run: 26C → 26D (2026-11-05, rechecked 2026-12-08).** 1,139 compare changes across 32 files and 1,659 Drift rows across 36 files. Report: `FBDI_Change_Report_26C_26D.html`. The RapidImpl copy from a live 26D Fusion environment is byte-identical to every baseline (26A–26D). Earlier history lives in git log and `docs/superpowers/`.
+- **Open baseline gap.** `FixedAssetLeasesImportTemplate.xlsm` is missing from `baselines/26C/originals/` and `baselines/26D/originals/` (SentinelOne), so both reconcile gates hard-fail. The 26A/26B originals and all four blanks survive.
 - **Next:** 26D → 27A.
   - **Quarantine.** Expect SentinelOne to quarantine `PayablesBankReturns`, `SupplierAttachmentImportTemplate` and `FixedAssetLeasesImportTemplate` on a fresh download: IT released the first two but didn't whitelist the hashes, and a 26D re-download on 2026-11-05 was quarantined again.
   - **Before the run.** Ask IT to release the FixedAssetLeases copies and whitelist all three hashes. Until then, 27A Stage 4.5 hard-blocks on 26D (HITL #9).
@@ -155,17 +142,12 @@ py -m pytest tests/test_clear.py -v
 - **`type_parser.parse_data_type` is intentionally permissive** — it accepts any bare alpha token as a type for forward-compat with row-based extraction (so `parse_data_type("Required")` returns `data_type="REQUIRED"`). When mining cell comments or other unknown-shape inputs, gate via `catalog._ORACLE_TYPE_ALLOWLIST` (and the `_TYPE_SPEC_PREFIX_RE` helper for "VARCHAR2(N) trailing prose" patterns).
 - **PDF rendering needs MSYS2 mingw64 GTK on Windows (only for `--pdf`)** — the default HTML path has no heavy dependency; `fbdi/report.py` imports weasyprint lazily only when `--pdf` is requested, and weasyprint depends on libgobject/libpango/libcairo. The standalone GtkD installer (winget id `GtkD.GtkPlusRuntime.x64`) ships Pango 1.43 and fails on weasyprint ≥53 with `pango_context_set_round_glyph_positions not found`. MSYS2 mingw64 ships Pango 1.56+ and works. Install: `winget install --id MSYS2.MSYS2 --silent`, then `C:/msys64/usr/bin/bash.exe -lc "pacman -S --needed --noconfirm mingw-w64-x86_64-pango mingw-w64-x86_64-gtk3 mingw-w64-x86_64-pkg-config"`. `_GTK_WINDOWS_BIN_CANDIDATES` in `report.py` probes MSYS2 first — keep that ordering. Do not lower the `weasyprint>=62.0` pin to work around an older GTK; older weasyprint lacks the flexbox/grid layout the Phase-2 report redesign needs.
 
-## Resolved Hazards (historical note)
+## Resolved Hazards
 
-All fixed — listed so they aren't reintroduced. Forward-looking guidance for the still-live constraints lives in Known Hazards above.
+Fixed; the full list with history is in `docs/developer-guide.md` → "Resolved hazards (don't reintroduce)". Two traps to remember:
 
-- **Selenium scraper silently missed docs pages** — the JET `<oj-tree-view>` click-through raced the tree's async population (commit 82cd568 added a wait) and still missed topic pages (26D `RequirementImportTemplate`). Replaced by static `toc.htm` discovery; don't reintroduce a browser.
-- **Catalog phantom position-1 field on row-label-gutter tabs** — asterisked technical names (`*BATCH_NAME`) made `_is_tier1_header` reject the row, so the tab fell to `_extract_thin`. Column A then became a field ("Technical Name" / "Column name of the Table …" / "Name"), and technical and type were never read. Fixed by `_find_gutter`. Don't "fix" it by stripping asterisks in `_is_tier1_header`: that flips about 62 tabs per release, including FixedAsset*/PO* tabs where column A is a real field.
-
-- **>5MB files skipped / ~75min runtime** — fixed by subprocess isolation + `iter_rows` streaming; comparison is now unbounded (~0.02s per wide tab).
-- **8 tabs with non-standard headers fail detection** — fixed in Phase 3; diagnose reports `NO_HEADER: 0`.
-- **`ChangeOrderImportTemplate` / `ItemImportTemplate` bogus catalog TIMEOUT** — fixed by `_subprocess_util.run_worker` drain-before-join (~1,400 rows each ingest cleanly).
-- **463 TYPE_PARSE_WARNING rows** — collapsed to 9 (genuinely-broken strings only) after `type_parser.py` learned temporal format masks and the trailing-period typo.
+- Don't reintroduce a browser for discovery: static `toc.htm` replaced the Selenium scraper, which silently missed docs pages.
+- Don't strip asterisks in `_is_tier1_header` to fix gutter tabs: `_find_gutter` handles them, and stripping flips about 62 tabs per release.
 
 ---
 
@@ -191,6 +173,7 @@ Two read-only archives, distinct purposes:
 
 - `py -m pytest tests/` — run full suite (326 unit tests; plus ~1,720 environment-gated baseline checks when `baselines/` is present)
 - `py -m pytest tests/test_clear.py -v` — run one module
+- CI (`.github/workflows/tests.yml`) runs the unit suite on every PR on `windows-latest`; the baseline-gated checks skip there, so run the full suite locally before a release run.
 - `tests/validate_against_vba.py` and `tests/vba_fieldrow_map.json` — ad-hoc validation against the legacy VBA macro's expected header rows (not pytest, kept for spot-checks against regressions)
 
 Tests use `openpyxl.Workbook` to build synthetic FBDI files per test (see `_make_fbdi_workbook` / `_create_fbdi_workbook` helpers). There are no fixtures — fixture-like workbooks are built inline in each test so the expected layout is visible next to the assertions.
@@ -212,4 +195,6 @@ Completed-project narrative docs (audit notes, one-off findings) live in `docs/a
 
 ## Plugins / Tooling
 
-Project uses the `superpowers` skill family (brainstorming, writing-plans, executing-plans, systematic-debugging, verification-before-completion). See user-level `~/.claude/` config for the full plugin list — no project-specific plugin requirements.
+- **Plugins in use:** `superpowers` (brainstorming → writing-plans → executing-plans, systematic-debugging, verification-before-completion), `commit-commands`, `pr-review-toolkit`, `claude-md-management`, `skill-creator`. For PR review use the built-in `/code-review` plus `pr-review-toolkit`.
+- **Off for this repo** (Brad's gitignored `.claude/settings.local.json`): `github` (use the `gh` CLI), `feature-dev` (it duplicates superpowers), `atlassian`, `mcp-server-dev`, and the user-level Applaud / mapping-spec skills.
+- **Guardrails** (committed `.claude/settings.json`): deny pushing to master, `gh pr merge`, and Edit/Write under `reference/`, `docs/archive/` and `baselines/`.
