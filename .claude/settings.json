@@ -1,1 +1,23 @@
-{}
+{
+  "permissions": {
+    "allow": [
+      "Bash(py -m pytest*)",
+      "Bash(py -m fbdi*)",
+      "Bash(py tools/*)",
+      "Bash(py .claude/skills/fbdi-compare-release/scripts/*)"
+    ],
+    "deny": [
+      "Bash(git push*master*)",
+      "PowerShell(git push*master*)",
+      "Bash(gh pr merge*)",
+      "PowerShell(gh pr merge*)",
+      "mcp__plugin_github_github__merge_pull_request",
+      "Edit(reference/**)",
+      "Write(reference/**)",
+      "Edit(docs/archive/**)",
+      "Write(docs/archive/**)",
+      "Edit(baselines/**)",
+      "Write(baselines/**)"
+    ]
+  }
+}
