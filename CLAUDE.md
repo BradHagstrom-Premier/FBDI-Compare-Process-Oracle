@@ -98,7 +98,12 @@ py -m pytest tests/test_clear.py -v
   - `quiet_openpyxl`;
   - `tools/verify_blanks.py` + Stage 4.6;
   - `*.bak.xlsx` is gitignored and deleted after Stage 8.
-- **Next:** 26D → 27A. Expect SentinelOne to quarantine `PayablesBankReturns`/`SupplierAttachmentImportTemplate` again on a fresh download: IT released the copies but didn't whitelist the hashes, and a 26D re-download on 2026-11-05 was quarantined again. Ask IT to whitelist them.
+- **26D recheck (2026-12-08).**
+  - **RapidImpl.** A copy pulled from a live 26D Fusion environment is byte-identical to the one in every baseline (26A–26D; file last modified 2021-12-24). The 11/05 outputs stand, and copying it forward from the prior baseline is safe.
+  - **`FixedAssetLeasesImportTemplate.xlsm`.** It is missing from `baselines/26C/originals/` and `baselines/26D/originals/`, and both reconcile gates hard-fail. The 26A/26B originals and all four blanks survive.
+- **Next:** 26D → 27A.
+  - **Quarantine.** Expect SentinelOne to quarantine `PayablesBankReturns`, `SupplierAttachmentImportTemplate` and `FixedAssetLeasesImportTemplate` on a fresh download: IT released the first two but didn't whitelist the hashes, and a 26D re-download on 2026-11-05 was quarantined again.
+  - **Before the run.** Ask IT to release the FixedAssetLeases copies and whitelist all three hashes. Until then, 27A Stage 4.5 hard-blocks on 26D (HITL #9).
 
 ---
 
@@ -123,6 +128,7 @@ py -m pytest tests/test_clear.py -v
   - It did the same to curl re-downloads, and to a local copy of the byte-identical 26C file.
   - Even after IT released those copies, a fresh 26D download was quarantined again, because releasing a file does not whitelist its hash.
   - Older copies already in `baselines/` survive, and so do the cleared blanks. Defender logs nothing.
+  - **It can also act later, on files already in `baselines/`.** Between 2026-11-05 and 2026-12-08, `FixedAssetLeasesImportTemplate.xlsm` disappeared from the 26C and 26D `originals/`. A curl re-fetch from the webfolder vanished within seconds, and the April-written 26A/26B copies survived. Stage 4.5 catches it; a run with no download step won't.
   - **Detection.** The downloader re-checks every file on disk after a settle delay and again after the clear. It names the vanished ones and exits 1 (skill HITL #10).
   - **Resolution.** Check the SentinelOne tray app → Quarantined Files. Only IT can release a file or whitelist it by hash.
   - **Recovery.** Oracle hosts every template at `https://www.oracle.com/webfolder/technetwork/docs/fbdi-<ver>/fbdi/xlsm/<File>.xlsm`, and the downloader prints that URL.
