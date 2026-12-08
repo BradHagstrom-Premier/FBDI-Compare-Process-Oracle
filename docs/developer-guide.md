@@ -178,9 +178,18 @@ For cross-release historical context, the `reference/` directory at repo root is
 
 **`RapidImplementationForCashManagement.xlsm` is not auto-downloadable.** If you're testing the download pipeline against a fresh `baselines/` directory, this file will be missing after the download finishes. The downloader warns about it but doesn't stop. The comparison and catalog engines pick it up automatically once you place it, and skip it silently if it's absent.
 
-**JET `<oj-tree-view>` race in the scraper.** Oracle's docs put the table of contents inside an `<oj-tree-view>` under `#navigationDrawer`. The drawer container appears in the DOM before the tree-view's `<li role="treeitem">` children populate. Without a wait for at least one treeitem, the scraper finds an empty list and silently skips the URL. No error, no SKIP log. The page just immediately reports "Completed" with zero downloads. Fixed in commit 82cd568. Keep the wait when refactoring the scraper.
-
 **PDF rendering needs MSYS2 mingw64 GTK on Windows (only for `--pdf`).** The default HTML path has no heavy dependency; `fbdi/report.py` imports weasyprint lazily only when `--pdf` is passed. weasyprint depends on libgobject, libpango, and libcairo. The standalone GtkD installer ships Pango 1.43 and breaks on weasyprint ≥53. MSYS2 mingw64 ships Pango 1.56+ and works. Install MSYS2 and run `pacman -S mingw-w64-x86_64-pango mingw-w64-x86_64-gtk3 mingw-w64-x86_64-pkg-config`. The probe order in `_GTK_WINDOWS_BIN_CANDIDATES` checks MSYS2 first; keep that ordering. Don't try to lower the `weasyprint>=62.0` pin to work around an older GTK; older weasyprint lacks the flexbox and grid layout the Phase-2 report redesign needs.
+
+## Resolved hazards (don't reintroduce)
+
+These are fixed. They're listed so a refactor doesn't bring them back.
+
+- **Selenium scraper silently missed docs pages.** The JET `<oj-tree-view>` click-through raced the tree's async population. Commit 82cd568 added a wait, and the scraper still missed topic pages (26D `RequirementImportTemplate`). Static `toc.htm` discovery replaced it. Don't reintroduce a browser.
+- **Catalog phantom position-1 field on row-label-gutter tabs.** Asterisked technical names (`*BATCH_NAME`) made `_is_tier1_header` reject the row, so the tab fell to `_extract_thin`. Column A then became a field ("Technical Name" / "Column name of the Table …" / "Name"), and technical name and type were never read. `_find_gutter` fixed it. Don't "fix" it by stripping asterisks in `_is_tier1_header`: that flips about 62 tabs per release, including FixedAsset*/PO* tabs where column A is a real field.
+- **>5 MB files skipped, ~75 min runtime.** Subprocess isolation plus `iter_rows` streaming fixed it. Comparison is now unbounded (~0.02 s per wide tab).
+- **8 tabs with non-standard headers failed detection.** Fixed in Phase 3; diagnose reports `NO_HEADER: 0`.
+- **`ChangeOrderImportTemplate` / `ItemImportTemplate` bogus catalog TIMEOUT.** Fixed by the drain-before-join in `_subprocess_util.run_worker`; both ingest cleanly (~1,400 rows each).
+- **463 TYPE_PARSE_WARNING rows.** Collapsed to 9 (genuinely broken strings only) once `type_parser.py` learned temporal format masks and the trailing-period typo.
 
 ## Where to ask for help
 
