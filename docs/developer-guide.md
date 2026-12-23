@@ -24,13 +24,13 @@ Phase 2 of the repo cleanse (PR #2) is done: the release change report now carri
 
 1. Clone the repo and `cd` into it.
 
-2. Install Python 3.14. The repo uses `pyenv-win` on Windows, and `.python-version` pins the exact patch version. If `python --version` doesn't show 3.14.x, install pyenv-win and run `pyenv install` in the repo root.
+2. Install Python 3.15 (3.14 also works). The repo uses `pyenv-win` on Windows, and `.python-version` pins the exact patch version. If `python --version` doesn't show 3.15.x, install pyenv-win and run `pyenv install` in the repo root.
 
 3. Install dependencies:
    ```
    pip install -r requirements.txt
    ```
-   The core packages are `openpyxl`, `requests`, `pytest`, `jinja2`, `weasyprint`, and `oletools` (VBA inspection for the blank-patch tests). PDF rendering also requires MSYS2 mingw64 GTK on Windows; CLAUDE.md has the install steps under Known Hazards.
+   The core packages are `openpyxl`, `requests`, `pytest`, `jinja2`, `weasyprint`, and `oletools` (VBA inspection for the blank-patch tests). PDF rendering also requires MSYS2 ucrt64 GTK on Windows; CLAUDE.md has the install steps under Known Hazards.
 
 4. Seed your `baselines/` directory. It's gitignored, so it won't be there after a fresh clone. Two ways to get it:
    - Download fresh by running `python tools/download_and_clear.py 26B`. This discovers every template from the docs books' `toc.htm` pages, populates `baselines/26B/originals/`, then smart-clears the templates into `baselines/26B/blanks/`. Plan on about 10 minutes.
@@ -62,7 +62,7 @@ Everything domain-specific lives under `fbdi/`. The `tools/` directory holds the
 
 **`fbdi/align.py`** is the alignment algorithm shared by `catalog.py` (the Drift writer) and `report.py`. `align_tabs(old_rows, new_rows) -> list[Change]` does an LCS-style alignment and classifies each row across three axes: label, metadata, and position. The result is a single `Change` per row, tagged SHIFTED, RENAMED, MODIFIED, ADDED, REMOVED, or MULTI. If you find yourself wanting to reimplement diff logic somewhere new, route it through `align.py` instead.
 
-**`fbdi/report.py`** generates the release change report. `generate_report(catalog_path, old_release, new_release, out_dir, pdf=False) -> (html_path, pdf_path|None)`. It reads the master catalog's per-release sheets, aligns each `(file, tab)` across the two releases via `align.align_tabs`, and groups the changed tabs by Oracle module using each release's `baselines/<release>/file_modules.json` (NEW wins over OLD; files with no entry fall under "Unclassified"). It renders the Jinja2 template `fbdi/templates/report.html.j2` (change tables live in the imported `_report_macros.j2`). HTML is always written; the PDF is opt-in (`pdf=True`), and weasyprint is imported lazily only then — so the common HTML path has no heavy dependency. The PDF rendering needs MSYS2 mingw64 GTK on Windows; if `python -m fbdi report --pdf` blows up on Pango, that's the cause.
+**`fbdi/report.py`** generates the release change report. `generate_report(catalog_path, old_release, new_release, out_dir, pdf=False) -> (html_path, pdf_path|None)`. It reads the master catalog's per-release sheets, aligns each `(file, tab)` across the two releases via `align.align_tabs`, and groups the changed tabs by Oracle module using each release's `baselines/<release>/file_modules.json` (NEW wins over OLD; files with no entry fall under "Unclassified"). It renders the Jinja2 template `fbdi/templates/report.html.j2` (change tables live in the imported `_report_macros.j2`). HTML is always written; the PDF is opt-in (`pdf=True`), and weasyprint is imported lazily only then — so the common HTML path has no heavy dependency. The PDF rendering needs MSYS2 ucrt64 GTK on Windows; if `python -m fbdi report --pdf` blows up on Pango, that's the cause.
 
 The template applies the **Definian design system** (Tier B) — see `DESIGN.md`. It renders twice: once for screen (`print_mode=False` — sticky search/filter toolbar and collapsible file sections via vanilla JS) and once for print (`print_mode=True` — toolbar/JS dropped, shift details expanded, `@page` set). Both renders receive a `design_css` variable that `generate_report` loads from the vendored, self-contained `fbdi/templates/assets/definian.css` (Definian tokens + 5 base64-inlined Aptos faces) and inlines with `| safe`, so the HTML is one portable file with no external CSS/font fetch and deterministic glyphs in weasyprint. Unit tests render the template *without* `design_css` (the template guards it), keeping them fast and the font blob out of assertions. Regenerate the CSS asset with `py tools/build_report_font_css.py` — it reads the design system's `fonts/*.ttf` and rewrites the vendored file; run it only when the embedded face set changes.
 
@@ -142,7 +142,7 @@ Say Oracle just shipped 27A. The fastest path is to trigger `/fbdi-compare-relea
    ```
    python -m fbdi report --old 26B --new 27A
    ```
-   You get `FBDI_Change_Report_26B_27A.html` in the repo root. Add `--pdf` to also render the PDF (needs MSYS2 mingw64 GTK). The report reads the catalog and each release's `file_modules.json` to group the changed tabs by Oracle module.
+   You get `FBDI_Change_Report_26B_27A.html` in the repo root. Add `--pdf` to also render the PDF (needs MSYS2 ucrt64 GTK). The report reads the catalog and each release's `file_modules.json` to group the changed tabs by Oracle module.
 
 6. Verify detection health:
    ```
@@ -178,7 +178,7 @@ For cross-release historical context, the `reference/` directory at repo root is
 
 **`RapidImplementationForCashManagement.xlsm` is not auto-downloadable.** If you're testing the download pipeline against a fresh `baselines/` directory, this file will be missing after the download finishes. The downloader warns about it but doesn't stop. The comparison and catalog engines pick it up automatically once you place it, and skip it silently if it's absent.
 
-**PDF rendering needs MSYS2 mingw64 GTK on Windows (only for `--pdf`).** The default HTML path has no heavy dependency; `fbdi/report.py` imports weasyprint lazily only when `--pdf` is passed. weasyprint depends on libgobject, libpango, and libcairo. The standalone GtkD installer ships Pango 1.43 and breaks on weasyprint ≥53. MSYS2 mingw64 ships Pango 1.56+ and works. Install MSYS2 and run `pacman -S mingw-w64-x86_64-pango mingw-w64-x86_64-gtk3 mingw-w64-x86_64-pkg-config`. The probe order in `_GTK_WINDOWS_BIN_CANDIDATES` checks MSYS2 first; keep that ordering. Don't try to lower the `weasyprint>=62.0` pin to work around an older GTK; older weasyprint lacks the flexbox and grid layout the Phase-2 report redesign needs.
+**PDF rendering needs MSYS2 ucrt64 GTK on Windows (only for `--pdf`).** The default HTML path has no heavy dependency; `fbdi/report.py` imports weasyprint lazily only when `--pdf` is passed. weasyprint depends on libgobject, libpango, and libcairo. The standalone GtkD installer ships Pango 1.43 and breaks on weasyprint ≥53. MSYS2 ucrt64 ships Pango 1.56+ and works. Install MSYS2 and run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-gtk3 mingw-w64-ucrt-x86_64-pkgconf`. The probe order in `_GTK_WINDOWS_BIN_CANDIDATES` checks MSYS2 first; keep that ordering. Don't try to lower the `weasyprint>=62.0` pin to work around an older GTK; older weasyprint lacks the flexbox and grid layout the Phase-2 report redesign needs.
 
 ## Resolved hazards (don't reintroduce)
 

@@ -367,6 +367,7 @@ def load_file_modules(release: str) -> dict[str, str]:
 # --- PDF (opt-in) GTK registration on Windows -------------------------------
 
 _GTK_WINDOWS_BIN_CANDIDATES = (
+    r"C:\msys64\ucrt64\bin",
     r"C:\msys64\mingw64\bin",
     r"C:\Program Files\GTK3-Runtime Win64\bin",
     r"C:\Program Files\Gtk-Runtime\bin",
@@ -383,6 +384,10 @@ def _register_windows_gtk_dlls() -> None:
     for candidate in _GTK_WINDOWS_BIN_CANDIDATES:
         if Path(candidate, "libgobject-2.0-0.dll").is_file():
             os.add_dll_directory(candidate)
+            # weasyprint's default search path includes both MSYS2 ucrt64 and
+            # mingw64. Loading DLLs from both (different C runtimes) crashes
+            # the process, so limit it to the directory chosen here.
+            os.environ["WEASYPRINT_DLL_DIRECTORIES"] = candidate
             if candidate not in os.environ.get("PATH", ""):
                 os.environ["PATH"] = candidate + os.pathsep + os.environ.get("PATH", "")
             return

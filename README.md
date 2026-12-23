@@ -9,7 +9,7 @@ Automates comparison of Oracle FBDI (File-Based Data Import) template files (`.x
 
 ## Setup
 
-You need Python 3.14+ and Windows (the downloader is plain HTTP; no browser). Mac and Linux are untested. PDF rendering also needs MSYS2 mingw64 GTK; see CLAUDE.md for the install steps.
+You need Python 3.14+ and Windows (the downloader is plain HTTP; no browser). Mac and Linux are untested. PDF rendering also needs MSYS2 ucrt64 GTK; see CLAUDE.md for the install steps.
 
 ```bash
 pip install -r requirements.txt

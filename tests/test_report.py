@@ -1,9 +1,12 @@
 """Tests for fbdi.report — Applaud-free release-change view-model + loaders."""
 
 import json
+import os
+import sys
 from pathlib import Path
 
 import jinja2
+import pytest
 from openpyxl import Workbook
 
 from fbdi.report import (
@@ -315,3 +318,27 @@ class TestSelfContained:
         assert "src='http" not in html
         assert "url(http" not in html
         assert "@import url(" not in html
+
+
+def test_windows_gtk_lookup_prefers_ucrt64_over_deprecated_mingw64():
+    """MSYS2 is retiring MINGW64; UCRT64 must win when both are installed."""
+    from fbdi.report import _GTK_WINDOWS_BIN_CANDIDATES as candidates
+
+    assert candidates[0] == r"C:\msys64\ucrt64\bin"
+    assert candidates[1] == r"C:\msys64\mingw64\bin"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows DLL lookup")
+def test_windows_gtk_registration_limits_weasyprint_to_one_dll_dir(tmp_path, monkeypatch):
+    """weasyprint searches ucrt64 AND mingw64 by default; mixing them crashes."""
+    from fbdi import report
+
+    (tmp_path / "libgobject-2.0-0.dll").touch()
+    monkeypatch.setattr(report, "_GTK_WINDOWS_BIN_CANDIDATES", (str(tmp_path),))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setenv("WEASYPRINT_DLL_DIRECTORIES", "placeholder")
+    monkeypatch.delenv("WEASYPRINT_DLL_DIRECTORIES")
+
+    report._register_windows_gtk_dlls()
+
+    assert os.environ["WEASYPRINT_DLL_DIRECTORIES"] == str(tmp_path)
