@@ -16,7 +16,7 @@ Definian team members who maintain Oracle integrations use these outputs to keep
 
 ## Before your first run
 
-**Environment.** You need Python 3.14 or higher. No browser is needed: the downloader reads Oracle's documentation pages over plain HTTP. The pipeline runs on Windows. PDF rendering needs MSYS2 mingw64 GTK installed; the install steps are in CLAUDE.md under Known Hazards. Before your first run, open a terminal and run:
+**Environment.** You need Python 3.14 or higher. No browser is needed: the downloader reads Oracle's documentation pages over plain HTTP. The pipeline runs on Windows. PDF rendering needs MSYS2 ucrt64 GTK installed; the install steps are in CLAUDE.md under Known Hazards. Before your first run, open a terminal and run:
 
 ```
 pip install -r requirements.txt
@@ -160,7 +160,7 @@ It also re-applies the per-template fixes in `fbdi/blank_patches.py`. Today that
 
 **Expected wall time.** 5 to 15 seconds.
 
-**If it stalls.** The HTML path has no heavy dependency and almost never fails. PDF generation (only when you pass `--pdf`) is the part that can fail, and the failure mode is loud. If you see a Pango or libgobject error, MSYS2 mingw64 GTK isn't installed correctly. The HTML file is written regardless, so check for that first.
+**If it stalls.** The HTML path has no heavy dependency and almost never fails. PDF generation (only when you pass `--pdf`) is the part that can fail, and the failure mode is loud. If you see a Pango or libgobject error, MSYS2 ucrt64 GTK isn't installed correctly. The HTML file is written regardless, so check for that first.
 
 ---
 
@@ -301,7 +301,7 @@ The catalog is useful when someone asks "what fields does this template have?" f
 
 **You hit Ctrl-C mid-run.** That's fine. The pipeline is designed to resume. From Stage 3 onward, re-invoking the skill picks up where you left off. Files already on disk aren't re-downloaded, and the compare and catalog steps overwrite their outputs cleanly. One exception: if you Ctrl-C partway through Stage 3, re-running it will wipe `originals/` and start fresh. The skill warns you before doing this.
 
-**The release change report PDF won't generate.** The PDF is opt-in (`--pdf`); the HTML never needs GTK. If the PDF step prints a Pango or libgobject error, MSYS2 mingw64 GTK isn't set up correctly. CLAUDE.md has the install steps under Known Hazards. The HTML file is written even when the PDF step fails, so check for `FBDI_Change_Report_<OLD>_<NEW>.html` in the repo root first. You can also re-run just the report step later with `python -m fbdi report --old <OLD> --new <NEW> --pdf`, or trigger the skill with a phrase like "regenerate the PDF for 26A 26B."
+**The release change report PDF won't generate.** The PDF is opt-in (`--pdf`); the HTML never needs GTK. If the PDF step prints a Pango or libgobject error, MSYS2 ucrt64 GTK isn't set up correctly. CLAUDE.md has the install steps under Known Hazards. The HTML file is written even when the PDF step fails, so check for `FBDI_Change_Report_<OLD>_<NEW>.html` in the repo root first. You can also re-run just the report step later with `python -m fbdi report --old <OLD> --new <NEW> --pdf`, or trigger the skill with a phrase like "regenerate the PDF for 26A 26B."
 
 **For anything else.** The skill's built-in error handling covers the common cases. It'll never dump a raw Python error at you without also giving you a plain-English explanation and a choice of what to do next. If you're seeing something the skill doesn't handle gracefully, or if Stage 8 verification surfaces a regression you don't recognize, check the "Known hazards" section in `CLAUDE.md` first. If the catalog Issues count jumps significantly between releases, Stage 8 will call it out specifically.
 
